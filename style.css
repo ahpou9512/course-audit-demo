@@ -613,9 +613,18 @@ tr.row-in{animation:rowIn .35s ease-out both;animation-delay:calc(var(--i) * 35m
 .owned-tbl{min-width:680px}
 .owned-tbl td .muted.small{overflow-wrap:anywhere}
 
-/* filter cell with two selects side by side */
-.fpair{display:flex;gap:6px}
-.fpair select{flex:1 1 0}
+/* team filter: at the right end of the Highlight cases row, shaped like the chips beside it */
+.tsel{margin-left:auto;display:flex;align-items:center;gap:6px}
+.tk-legend .tsel select{border:1px solid var(--line);background-color:var(--surface);border-radius:999px;padding:4px 28px 4px 10px;font-size:12.5px;font-weight:600;color:var(--muted);height:auto;width:auto;cursor:pointer}
+.tk-legend .tsel select.on{border-color:var(--accent);background-color:var(--accent-soft);color:var(--accent)}
+.tk-legend .tsel select option{background:var(--surface);color:var(--fg);font-weight:400}
+/* issue category and case status filters side by side, each over its part of the rows below
+   (the category part is dot 13px + gap 12px + 150px, then a 12px gap before the status) */
+.fpair{display:flex;gap:12px}
+.fpair select:first-child{flex:0 0 175px}
+.fpair select:last-child{flex:1 1 0;min-width:0}
+/* how late a case is goes on its own line under the status */
+.ci .cs small{display:block;font-size:12px;font-weight:500;line-height:16px}
 /* who an escalated case is assigned to */
 .tk-asg{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:13px}
 .ci .cn-asg{display:block;color:var(--muted);font-size:12px;font-weight:500;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

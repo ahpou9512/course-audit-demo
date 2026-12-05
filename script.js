@@ -44,7 +44,7 @@ const WORKING=['Escalated','In Progress','Retest Failed'];
 const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const STAGES=[['all','All'],['audit','Pending audit'],['issues','Non-compliant'],['verify','Ready to revalidate'],['healthy','Compliant'],['disc','Discontinued']];
 
-let S, view={name:'dashboard'}, user=null, filter='all', myF=false, catFilter='', domainF='', asgF='', labF=false, tkF='', auditedF='', openRecs=new Set(), rejecting=null, search='', histQ='', rptFrom, rptTo, draft=null, page=1, rowTotal=0;
+let S, view={name:'dashboard'}, user=null, filter='all', myF=false, catFilter='', csF='', domainF='', asgF='', labF=false, tkF='', auditedF='', openRecs=new Set(), rejecting=null, search='', histQ='', rptFrom, rptTo, draft=null, page=1, rowTotal=0;
 
 /* ---------- helpers ---------- */
 const $=s=>document.querySelector(s);
@@ -213,13 +213,13 @@ function vCourses(){
     <button class="fchip lab" data-a="toggleLab" aria-pressed="${labF}" title="Show only courses with a lab">Lab <b>${S.courses.filter(c=>c.lab&&(filter==='disc'?stage(c)==='disc':stage(c)!=='disc')).length}</b></button>
     ${canWork()?`<button class="fchip mine" data-a="toggleMine" aria-pressed="${myF}">My cases <b>${myN}</b></button>`:''}</div>
     </div>
-  <div class="tk-legend" role="group" aria-label="Highlight cases"><span class="lbl">Highlight cases</span>${TK_OPTS.map(([v,l])=>`<button class="lchip" data-a="tkHl" data-id="${v}" aria-pressed="${tkF===v}">${v==='closed'?'<span class="dot chk">✓</span>':`<span class="dot ${tone(v==='verify'?PV_RES:v)}"></span>`}${l} <b>${tkCount(v)}</b></button>`).join('')}</div>
+  <div class="tk-legend" role="group" aria-label="Highlight cases"><span class="lbl">Highlight cases</span>${TK_OPTS.map(([v,l])=>`<button class="lchip" data-a="tkHl" data-id="${v}" aria-pressed="${tkF===v}">${v==='closed'?'<span class="dot chk">✓</span>':`<span class="dot ${tone(v==='verify'?PV_RES:v)}"></span>`}${l} <b>${tkCount(v)}</b></button>`).join('')}<label class="tsel"><span class="lbl">Team:</span>${fsel('asgF',asgF,'All teams',[...allTeams().filter(x=>activeTeams().includes(x)||S.tickets.some(t=>assignable(t)&&t.assignedTo===x)).map(x=>[x,x]),['none','Not assigned']],'Filter by team')}</label></div>
   <div class="tbl-wrap"><table class="courses-tbl"><colgroup><col style="width:19%"><col style="width:13%"><col style="width:13%"><col style="width:30%"><col style="width:11%"><col style="width:14%"></colgroup>
     <thead><tr>${SORTS.map(([k,l])=>`<th data-sort="${k}"${sortK===k?` aria-sort="${sortD>0?'ascending':'descending'}"`:''}><button type="button" class="th-sort" data-a="sortBy" data-id="${k}">${l}<i aria-hidden="true">${sortMark(k)}</i></button></th>`).join('')}</tr>
     <tr class="frow"><th><input type="search" id="search" placeholder="Search code or name" value="${esc(search)}" aria-label="Search courses"></th>
     <th>${fsel('domainF',domainF,'All categories',[...listAll('domains').filter(x=>DOMAINS.includes(x)||S.courses.some(c=>c.domain===x)).map(x=>[x,x]),...(S.courses.some(c=>!c.domain)?[['none','No category']]:[])],'Filter by category')}</th>
     <th>${fsel('statusF',filter==='all'?'':filter,'All statuses',STAGES.slice(1),'Filter by status')}</th>
-    <th><div class="fpair">${fsel('catFilter',catFilter,'All issue categories',listAll('categories').filter(x=>CATS.includes(x)||S.tickets.some(t=>t.category===x)).map(x=>[x,x]),'Filter by issue category')}${fsel('asgF',asgF,'All teams',[...allTeams().filter(x=>activeTeams().includes(x)||S.tickets.some(t=>assignable(t)&&t.assignedTo===x)).map(x=>[x,x]),['none','Not assigned']],'Filter by team')}</div></th>
+    <th><div class="fpair">${fsel('catFilter',catFilter,'All issue categories',listAll('categories').filter(x=>CATS.includes(x)||S.tickets.some(t=>t.category===x)).map(x=>[x,x]),'Filter by issue category')}${fsel('csF',csF,'Any status',TK_OPTS,'Filter by case status')}</div></th>
     <th>${fsel('auditedF',auditedF,'Any time',AUDITED_OPTS,'Filter by last audited')}</th>
     <th><button class="link small" data-a="clearF">Clear filters</button></th></tr></thead><tbody id="courseRows">${courseRows()}
   </tbody></table></div><div class="pager" id="pager">${pagerHtml()}</div>`;
@@ -235,7 +235,7 @@ const assignable=t=>t.status!=='New'&&t.status!==CLOSED;
 // a case put back to New keeps its team for the next escalation, but it isn't with that team, so the filter skips it;
 // Not assigned is every open case no team is working on: New ones, and older ones escalated without a team
 const asgOk=t=>!asgF||(asgF==='none'?t.status!==CLOSED&&(!assignable(t)||!t.assignedTo):assignable(t)&&t.assignedTo===asgF);
-const tkKeep=t=>(!catFilter||t.category===catFilter)&&asgOk(t)&&(!myF||!canWork()||t.escalatedBy===user.name);
+const tkKeep=t=>(!catFilter||t.category===catFilter)&&(!csF||tkIs(t,csF))&&asgOk(t)&&(!myF||!canWork()||t.escalatedBy===user.name);
 const tkHit=t=>tkKeep(t)&&(!tkF||tkMatch(t));
 // while the cycle is still open, cases already approved stay listed with a check mark
 const shownOf=c=>openOf(c.id).length?ticketsOf(c.id).filter(t=>t.status!==CLOSED||t.auditId===c.cycleAuditId):[];
@@ -306,18 +306,18 @@ function pagerHtml(){
 function courseRows(){
   const q=search.trim().toLowerCase();
   const list=S.courses.filter(c=>(filter==='all'?stage(c)!=='disc':stage(c)===filter)&&(!q||(c.code+' '+c.name).toLowerCase().includes(q))
-      &&(!labF||c.lab)&&(!domainF||(domainF==='none'?!c.domain:c.domain===domainF))&&auditedOk(c)&&(!(catFilter||asgF||myF&&canWork())||shownOf(c).some(tkKeep)))
+      &&(!labF||c.lab)&&(!domainF||(domainF==='none'?!c.domain:c.domain===domainF))&&auditedOk(c)&&(!(catFilter||csF||asgF||myF&&canWork())||shownOf(c).some(tkKeep)))
     .sort(sortK?sortCmp:(a,b)=>(tkF?shownOf(b).some(tkHit)-shownOf(a).some(tkHit):0)||(nextStep(b)[1]-nextStep(a)[1])||b.createdAt-a.createdAt);
   // one page of PAGE rows at a time
   rowTotal=list.length;page=Math.min(page,Math.max(1,Math.ceil(list.length/PAGE)));
   const pageList=list.slice((page-1)*PAGE,page*PAGE);
-  return `  ${list.length?pageList.map((c,i)=>{const [txt,me]=nextStep(c), shown=shownOf(c), hit=!tkF||shown.some(tkHit), fade=hit&&(catFilter||asgF||tkF||myF&&canWork());return `<tr class="click${hit?'':' dim'}${rowAnim?' row-in':''}${c.id===flashId||impFlash&&c.importId===impFlash?' flash':''}" style="--i:${Math.min(i,12)}" data-a="open" data-id="${c.id}" tabindex="0">
+  return `  ${list.length?pageList.map((c,i)=>{const [txt,me]=nextStep(c), shown=shownOf(c), hit=!tkF||shown.some(tkHit), fade=hit&&(catFilter||csF||asgF||tkF||myF&&canWork());return `<tr class="click${hit?'':' dim'}${rowAnim?' row-in':''}${c.id===flashId||impFlash&&c.importId===impFlash?' flash':''}" style="--i:${Math.min(i,12)}" data-a="open" data-id="${c.id}" tabindex="0">
     <td><div class="cname"><span class="mono">${esc(c.code)}${c.lab?'<span class="lab-tag">Lab</span>':''}</span><b>${esc(c.name)}</b></div></td>
     <td>${c.domain?esc(c.domain):'<span class="muted">—</span>'}</td>
     <td>${pill(healthLabel(c))}${auditFlag(c)}${cancelFlag(c)}</td>
     <td>${shown.length?`<div class="catlist">${shown.map(t=>{const done=t.status===CLOSED,dis=t.closedAs==='Cancelled'||t.closedAs==='Discontinued';
       return `<div class="ci${done?' closed':''}${fade&&!tkHit(t)?' other':''}" title="${t.id}">${done?`<span class="dot chk${dis?' dis':''}">✓</span>`:`<span class="dot ${tone(t.status)}"></span>`}<span class="cn">${esc(t.category)}${t.assignedTo&&assignable(t)?`<small class="cn-asg" title="Assigned to ${esc(t.assignedTo)}">→ ${esc(t.assignedTo)}</small>`:''}</span>
-      ${done?`<span class="cs ${dis?'':'ok'}">${dis?esc(t.closedAs):'Approved'}</span>`:`<span class="cs${isOverdue(t)||etaMissed(t)?' late':''}">${esc(shortStatus(t.status))}${tkFlag(t)?` · ${tkFlag(t)}`:''}</span>`}</div>`}).join('')}</div>`:'<span class="muted">—</span>'}</td>
+      ${done?`<span class="cs ${dis?'':'ok'}">${dis?esc(t.closedAs):'Approved'}</span>`:`<span class="cs${isOverdue(t)||etaMissed(t)?' late':''}">${esc(shortStatus(t.status))}${tkFlag(t)?`<small>${tkFlag(t)}</small>`:''}</span>`}</div>`}).join('')}</div>`:'<span class="muted">—</span>'}</td>
     <td class="mono nowrap${auditOld(c)?' audit-old':''}">${fmtD(c.lastAudited)}</td>
     <td><span class="next${me?' me':''}${auditOld(c)?' old':''}">${esc(txt)}</span></td></tr>`}).join('')
   :`<tr><td colspan="6" class="empty">${S.courses.length?'No courses match.':'No courses yet. Add the first one with “+ Add course”.'}</td></tr>`}`;
@@ -671,7 +671,7 @@ function submitAudit(){
   }
   c.lockedBy=null;c.lockedAt=null;draft=null;save();
   // fill the button, fold the form away, then land on the Courses list with this row highlighted
-  const done=()=>{filter='all';search='';catFilter='';domainF='';asgF='';labF=false;tkF='';auditedF='';page=1;flashId=c.id;go('courses');toast(msg)};
+  const done=()=>{filter='all';search='';catFilter='';csF='';domainF='';asgF='';labF=false;tkF='';auditedF='';page=1;flashId=c.id;go('courses');toast(msg)};
   const b=$('#submitBtn'),x=$('#auditForm')?.parentElement;
   if(!b||matchMedia('(prefers-reduced-motion: reduce)').matches)return done();
   b.disabled=true;b.style.setProperty('--fill',`var(${fill})`);b.classList.add('filling');
@@ -1400,7 +1400,7 @@ const A={
     view={name:'dashboard'};enterAnim=true;render();window.scrollTo(0,0)},
   signOut(){if(leaveGuard(()=>A.signOut()))return;
     go('dashboard');closeOv();user=null;lastImp=null;sortK='';sortD=1;try{sessionStorage.removeItem(LOGIN_KEY)}catch(e){}
-    filter='all';myF=false;catFilter='';domainF='';asgF='';labF=false;tkF='';auditedF='';search='';page=1;render();window.scrollTo(0,0)},
+    filter='all';myF=false;catFilter='';csF='';domainF='';asgF='';labF=false;tkF='';auditedF='';search='';page=1;render();window.scrollTo(0,0)},
   impHistBack(){imp?.kind?impUpload(imp.kind):impChooser()},
   impHistory(){impModal(`<div class="ov-h"><h3>Import history</h3><button class="x" data-a="impHistBack" aria-label="Close">×</button></div>
     <div class="ov-b"><div class="tbl-wrap"><table class="imp-tbl"><thead><tr><th>File</th><th>Type</th><th>Courses</th><th>Imported by</th><th></th></tr></thead><tbody>${impHistoryRows()}</tbody></table></div></div>
@@ -1427,7 +1427,7 @@ const A={
     const bid='I'+Date.now();ready.forEach(x=>importCourse(x,kind,file,bid));
     S.imports.push({id:bid,file,kind,by:user.name,ts:Date.now(),count:ready.length,undoneAt:null,undoneBy:null});
     try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(/quota/i.test(e?.name||'')){S=JSON.parse(snap);$('#impErr').textContent="There isn't enough browser storage for this many courses. Nothing was imported.";return}}
-    lastImp=bid;impPending=bid;imp=null;filter='all';search='';catFilter='';domainF='';asgF='';labF=false;tkF='';auditedF='';myF=false;page=1;
+    lastImp=bid;impPending=bid;imp=null;filter='all';search='';catFilter='';csF='';domainF='';asgF='';labF=false;tkF='';auditedF='';myF=false;page=1;
     impRun(bid,kind,file,ready)},
   impDone(){closeOv()},
   addCourse(){openModal(`<form id="addForm" novalidate style="display:contents"><div class="ov-h"><h3>Add a course</h3><button type="button" class="x" data-a="close" aria-label="Close">×</button></div>
@@ -1502,17 +1502,17 @@ const A={
     box.classList.toggle('open',open);box.querySelector('[data-a=toggleEdits]').textContent=open?'Hide changes':'Show changes'},
   toggleHist(id){const h=$('#hist-'+id),b=document.querySelector(`[data-a=toggleHist][data-id="${id}"]`),open=!openHist.has(id),n=+b.dataset.n;
     open?openHist.add(id):openHist.delete(id);h.classList.add('reveal');h.classList.toggle('open',open);b.textContent=open?'Show less':`Show ${n} earlier audit${n>1?'s':''}`},
-  dashGo(id){if(leaveGuard(()=>A.dashGo(id)))return;const [kind,k]=[id.slice(0,1),id.slice(2)];sortK='';sortD=1;search='';catFilter='';domainF='';asgF='';labF=false;auditedF='';myF=false;page=1;
+  dashGo(id){if(leaveGuard(()=>A.dashGo(id)))return;const [kind,k]=[id.slice(0,1),id.slice(2)];sortK='';sortD=1;search='';catFilter='';csF='';domainF='';asgF='';labF=false;auditedF='';myF=false;page=1;
     filter=kind==='c'?k:'all';tkF=kind==='t'?k:'';go('courses')},
-  teamGo(id){if(leaveGuard(()=>A.teamGo(id)))return;sortK='';sortD=1;search='';catFilter='';domainF='';labF=false;auditedF='';tkF='';myF=false;page=1;filter='all';asgF=id;go('courses')},
-  domGo(id){if(leaveGuard(()=>A.domGo(id)))return;sortK='';sortD=1;search='';catFilter='';asgF='';labF=false;auditedF='';tkF='';myF=false;page=1;filter='all';domainF=id;go('courses')},
+  teamGo(id){if(leaveGuard(()=>A.teamGo(id)))return;sortK='';sortD=1;search='';catFilter='';csF='';domainF='';labF=false;auditedF='';tkF='';myF=false;page=1;filter='all';asgF=id;go('courses')},
+  domGo(id){if(leaveGuard(()=>A.domGo(id)))return;sortK='';sortD=1;search='';catFilter='';csF='';asgF='';labF=false;auditedF='';tkF='';myF=false;page=1;filter='all';domainF=id;go('courses')},
   tkHl(id){tkF=tkF===id?'':id;refreshRows()},
   sortBy(k){if(sortK!==k){sortK=k;sortD=1}else if(sortD>0)sortD=-1;else{sortK='';sortD=1}
     document.querySelectorAll('th[data-sort]').forEach(th=>{const on=th.dataset.sort===sortK;on?th.setAttribute('aria-sort',sortD>0?'ascending':'descending'):th.removeAttribute('aria-sort');
       th.querySelector('i').textContent=sortMark(th.dataset.sort)});
     refreshRows()},
-  clearF(){search='';catFilter='';domainF='';asgF='';labF=false;tkF='';auditedF='';filter='all';myF=false;
-    $('#search').value='';['statusF','domainF','catFilter','asgF','auditedF'].forEach(id=>{$('#'+id).value='';$('#'+id).classList.remove('on')});refreshRows()},
+  clearF(){search='';catFilter='';csF='';domainF='';asgF='';labF=false;tkF='';auditedF='';filter='all';myF=false;
+    $('#search').value='';['statusF','domainF','catFilter','csF','asgF','auditedF'].forEach(id=>{$('#'+id).value='';$('#'+id).classList.remove('on')});refreshRows()},
   reset(){if(!isAud())return;openModal(`<div class="ov-h"><h3>Clear all data?</h3><button class="x" data-a="close" aria-label="Close">×</button></div><div class="ov-b">All courses, audits, cases and history in this browser will be removed.</div><div class="ov-f"><button class="btn" data-a="close">Cancel</button><button class="btn danger" data-a="doReset">Clear</button></div>`)},
   // overdue testing courses show every SLA state; they sit beside real data and come out again on their own
   alertF(k){alertF=k;$('#alertPanel').outerHTML=alertPanel()},
@@ -1771,8 +1771,8 @@ document.addEventListener('change',e=>{
   else if(t.name==='fAud'){draft.aud=[...document.querySelectorAll('input[name=fAud]:checked')].map(x=>x.value);$('#formErr').textContent=''}
   else if(t.name==='loginUser')$('#loginErr').textContent='';
   else if(t.id==='statusF'){filter=t.value||'all';refreshRows()}
-  else if(['domainF','catFilter','asgF','auditedF'].includes(t.id)){
-    ({domainF:v=>domainF=v,catFilter:v=>catFilter=v,asgF:v=>asgF=v,auditedF:v=>auditedF=v})[t.id](t.value);
+  else if(['domainF','catFilter','csF','asgF','auditedF'].includes(t.id)){
+    ({domainF:v=>domainF=v,catFilter:v=>catFilter=v,csF:v=>csF=v,asgF:v=>asgF=v,auditedF:v=>auditedF=v})[t.id](t.value);
     t.classList.toggle('on',!!t.value);refreshRows()}
   else if(t.id==='impFile')impRead(t);
   else if(t.id==='rFrom'){rptFrom=fromInput(t.value);render()}
