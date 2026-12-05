@@ -61,7 +61,7 @@ Table Courses {
   Code varchar(50) [not null, unique]
   Name varchar(200) [not null]
   Type varchar [note: 'Learning Plan / ILT / On-Demand']
-  Domain varchar [not null, note: 'Big Data / Cloud / Converged Infrastructure / Data Protection / Networking / Storage / Servers']
+  Category varchar [not null, note: 'Big Data / Cloud / Converged Infrastructure / Data Protection / Networking / Storage / Servers']
   DoceboPrice decimal(10,2) [note: 'in USD, up to 99,999,999.99; null = not filled in yet']
   Health CourseHealth [not null, default: 'Pending Audit']
   AuditStatus AuditStatus [not null, default: 'Pending']

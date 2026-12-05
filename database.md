@@ -39,7 +39,7 @@ erDiagram
     string Code UK
     string Name
     string Type
-    string Domain
+    string Category
     decimal DoceboPrice
     string Health
     string AuditStatus
@@ -172,7 +172,7 @@ erDiagram
 |---|---|
 | `USERS.Role` | `Auditor`、`SELM`、`CourseOwner` |
 | `COURSES.Type` | `Learning Plan`、`ILT`、`On-Demand`（以前叫 `E-Learning` 的，一律改成 `Learning Plan`） |
-| `COURSES.Domain`（画面上叫 **Category**） | `Big Data`、`Cloud`、`Converged Infrastructure`、`Data Protection`、`Networking`、`Storage`、`Servers`，必填，每门课一个 |
+| `COURSES.Category` | `Big Data`、`Cloud`、`Converged Infrastructure`、`Data Protection`、`Networking`、`Storage`、`Servers`，必填，每门课一个 |
 | `COURSES.Health` | `Pending Audit`、`Unhealthy`、`Healthy`、`Discontinued` |
 | `COURSES.AuditStatus` | `Pending`（等 auditor）、`In Progress`（这一轮的 case 还没处理完）、`Completed` |
 | `AUDITS.Result` | `Passed`、`Failed` |
@@ -207,7 +207,7 @@ erDiagram
 4. **Criteria 是数据，不是代码。** 以后要加第 9 条，或改哪几条可以 N/A，只要改 `CRITERIA` 表。
 5. **Case escalate 之后可以 Assign 给一位 stakeholder（`AssignedTo`）。** Stakeholder 是团队（不是网站用户），一开始有 Team A、Team B、Team C、Team D（demo 用中性名称，正式版改成真正的团队）。团队、Domain、Issue category、Catalog audience、Stakeholder status 这 5 个清单都存在资料里（以后是 `LIST_ITEMS` 表：`List`、`Name`、`SortOrder`、`Hidden`），只有 Admin（demo 里是 Rick）能在 **Admin** 页新增、排序、改名（用到的资料跟着改）、改成已有的名字来合并、隐藏（不能再选，历史保留）和删除（没有资料用到时才可以）。名字只差大小写或空格算同一个。其他人选团队时用可以打字搜寻的选单，最近用过的 3 个排最前面。Export 每个团队一栏 Notes，原本 4 个团队用 SELM 表头的名称，新团队是「<团队> Notes」。任何 Auditor 都可以 Assign、改或取消；`ACTIVITY_LOGS` 记 `Assigned` / `Reassigned` / `Unassigned`，`Detail` 写旧值和新值。`New` 和已关闭的 case 不能 Assign。
    Assign 时也可以设 `StakeholderStatus`（In Progress / Resolved / Discontinue Course）。Case 表单除了 Note，还有 **Stakeholder note** 和 **SELM note**，每次保存加一笔（`ACTIVITY_LOGS` 的 `Stakeholder note` / `SELM note`），以后可以拆成 `CASE_NOTES` 加一个 `Kind` 栏。
-   **Export for SELM**（Courses 页，只有 Auditor）：每个 open case 一行，栏位依序是 Audit Status、Course code、Case ID、Product Domain、Course title、Type、Category、Issues、Tentative Fix Date、Stakeholder（case 分配的团队）、Assigned By（最后把 case 分配给这个团队的人）、Content or KT or Sales or Other Domain/Org Action（stakeholder status）、Team A Notes、Team B Notes、Team C Notes、Team D Notes（每个团队一栏）、SELM Action、SELM Notes、Docebo Catalogue/Audience、Learning Plan Name。Stakeholder note 放进写 note 时 case Assign 的那个团队的 Notes 栏（所以要先 Assign 才能写）；SELM Action 是 case 自己的状态（New 留空；Pending Verification 写成 Resolved 或 Discontinued）。
+   **Export for SELM**（Courses 页，只有 Auditor）：每个 open case 一行，栏位依序是 Audit Status、Course code、Case ID、Category、Course title、Type、Category、Issues、Tentative Fix Date、Stakeholder（case 分配的团队）、Assigned By（最后把 case 分配给这个团队的人）、Content or KT or Sales or Other Domain/Org Action（stakeholder status）、Team A Notes、Team B Notes、Team C Notes、Team D Notes（每个团队一栏）、SELM Action、SELM Notes、Docebo Catalogue/Audience、Learning Plan Name。Stakeholder note 放进写 note 时 case Assign 的那个团队的 Notes 栏（所以要先 Assign 才能写）；SELM Action 是 case 自己的状态（New 留空；Pending Verification 写成 Resolved 或 Discontinued）。
    **Comment**：任何登录的人都可以在 case 上留言，不用 take over；存成 `ACTIVITY_LOGS` 的 `Comment`（以后可以拆成 `CASE_COMMENTS`）。
 6. **Case 的拥有者是 `EscalatedById`。** 只有拥有者可以更新这个 case，服务器端要检查这一点；拥有者请假时，其他 SELM 或 Auditor 用 take over 接手，变成新的拥有者。
 7. **Pricing 用 `decimal(10,2)`，不用文字。** 文字可以输入任何东西（例如 `fdafasd`），也不能计算、比较或正确排序；金额也不要用 `float`，会有小数误差。空的（null）代表还没填。
@@ -311,7 +311,7 @@ Courses 页的 Import 有两种，都用模板文件（`.xlsx` 或 `.csv`），�
 - Dashboard 有 Fix date changes 表：列出还没关、改过 `FixDate` 的 case，显示次数、`FirstFixDate`、现在的 `FixDate` 和最近一次的原因（最近一次 `Fix date changed` 之后的那笔 `Note added`）。都用查询算，不用新字段。
 - ETA missed：`Status` 是 `In Progress` 或 `Retest Failed`，而且今天已经过了 `FixDate`。不用存，查询时算，Dashboard 和 case 上都要显示。
 - Cancel case 一定要写原因（存在 `Justification`），Auditor 确认后 `ClosedAs = Cancelled`，课程不会下架。
-- 改课程的 `Code`、`Name`、`Type`、`Domain`：只有 Course Owner，课程不能是 `Discontinued`；`Code` 还是不能重复（包括已下架的课程）。`ACTIVITY_LOGS` 记 `Course info updated`，`Detail` 写旧值和新值。
+- 改课程的 `Code`、`Name`、`Type`、`Category`：只有 Course Owner，课程不能是 `Discontinued`；`Code` 还是不能重复（包括已下架的课程）。`ACTIVITY_LOGS` 记 `Course info updated`，`Detail` 写旧值和新值。
 - Discontinue 课程：只有 Auditor 或 Course Owner 可以做，一定要写原因；有人正在 audit（`LockedById`）时要先提醒，确认后那次 audit 作废；还没关的 case 全部变成 `Closed`、`ClosedAs = Cancelled`。
 - Restore 课程：只有 Auditor；课程直接变回 `Pending Audit`、`AuditStatus = Pending`，等新的 audit。如果有还在使用的课程 `Code` 相同，或 `Name` 相同（不分大小写、忽略多余空格），先提示 Auditor，确认后才可以强制 restore，并在 `ACTIVITY_LOGS` 的 `Detail` 写明相同的课程。
 - Delete 课程：只有在这门课**没有任何 audit 和 case** 时才允许。

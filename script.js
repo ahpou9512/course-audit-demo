@@ -1259,12 +1259,12 @@ async function exportReport(){
 // SELM export: one row per open case, in the columns of the SELM sheet plus Case ID and Category
 // the teams that get a notes column: every active team, and any other team a case in the file has notes or work with
 const exTeams=rows=>allTeams().filter(x=>activeTeams().includes(x)||rows.some(r=>r.teamsUsed.includes(x)));
-const selmCols=teams=>['Audit Status','Course code','Case ID','Product Domain','Course title','Type','Issue Category','Issues','Tentative Fix Date','Stakeholder','Assigned By','Content or KT or Sales or Other Domain/Org Action',
+const selmCols=teams=>['Audit Status','Course code','Case ID','Category','Course title','Type','Issue Category','Issues','Tentative Fix Date','Stakeholder','Assigned By','Content or KT or Sales or Other Domain/Org Action',
   ...teams.map(x=>TEAM_NOTES[x]||`${x} Notes`),'SELM Action','SELM Notes','Docebo Catalogue/Audience','Learning Plan Name'];
-const SELM_WIDTH={'Audit Status':24,'Course code':18,'Case ID':12,'Product Domain':28,'Course title':40,'Type':12,'Issue Category':18,'Issues':50,'Tentative Fix Date':16,'Stakeholder':20,'Assigned By':14,
+const SELM_WIDTH={'Audit Status':24,'Course code':18,'Case ID':12,'Category':28,'Course title':40,'Type':12,'Issue Category':18,'Issues':50,'Tentative Fix Date':16,'Stakeholder':20,'Assigned By':14,
   'Content or KT or Sales or Other Domain/Org Action':30,'SELM Action':16,'SELM Notes':45,'Docebo Catalogue/Audience':26,'Learning Plan Name':30};
 // the same for every case of a course
-const SELM_COURSE_COLS=['Course code','Product Domain','Course title','Type','Docebo Catalogue/Audience','Learning Plan Name'];
+const SELM_COURSE_COLS=['Course code','Category','Course title','Type','Docebo Catalogue/Audience','Learning Plan Name'];
 const SELM_TYPE={'Learning Plan':'E-Learning'};
 // SELM Action is the case's own status, in SELM's words; a New case hasn't reached SELM yet
 const SELM_ACTION={'New':'',[PV_RES]:'Resolved',[PV_DIS]:'Discontinued'};
