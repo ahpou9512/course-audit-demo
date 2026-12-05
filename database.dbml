@@ -7,6 +7,7 @@ Enum UserRole {
   CourseOwner
 }
 
+// shown on screen as Compliant / Non-compliant; stored as Healthy / Unhealthy
 Enum CourseHealth {
   "Pending Audit"
   Unhealthy
@@ -16,7 +17,7 @@ Enum CourseHealth {
 
 Enum AuditStatus {
   Pending      [note: 'waiting for an auditor']
-  "In Progress" [note: 'tickets of this round still open']
+  "In Progress" [note: 'cases of this round still open']
   Completed
 }
 
@@ -31,7 +32,7 @@ Enum Answer {
   "N/A"
 }
 
-Enum TicketStatus {
+Enum CaseStatus {
   New
   Escalated
   "In Progress"
@@ -54,10 +55,13 @@ Table Users {
 }
 
 Table Courses {
+  // LearningPlanName: optional, filled in on the audit form with the learning plan codes
+  // HasLab: boolean, ticked on the audit form (Lab)
   Id int [pk, increment]
   Code varchar(50) [not null, unique]
   Name varchar(200) [not null]
   Type varchar [note: 'Learning Plan / ILT / On-Demand']
+  Domain varchar [not null, note: 'Big Data / Cloud / Converged Infrastructure / Data Protection / Networking / Storage / Servers']
   DoceboPrice decimal(10,2) [note: 'in USD, up to 99,999,999.99; null = not filled in yet']
   Health CourseHealth [not null, default: 'Pending Audit']
   AuditStatus AuditStatus [not null, default: 'Pending']
@@ -116,18 +120,20 @@ Table AuditAnswers {
   }
 }
 
-Table Tickets {
+Table Cases {
   Id int [pk, increment]
-  Code varchar [not null, unique, note: 'TKT-1001']
+  Code varchar [not null, unique, note: 'CASE-1001']
   CourseId int [not null, ref: > Courses.Id]
   AuditId int [not null, ref: > Audits.Id]
   Category varchar [not null]
   Detail varchar [not null]
-  Status TicketStatus [not null, default: 'New']
+  Status CaseStatus [not null, default: 'New']
   CreatedAt datetime [not null]
-  SlaStartAt datetime [note: 'imported tickets: the import day; null = count from CreatedAt']
+  SlaStartAt datetime [note: 'imported cases: the import day; null = count from CreatedAt']
   CreatedById int [not null, ref: > Users.Id, note: 'auditor who opened it (at the audit or added later)']
-  EscalatedById int [ref: > Users.Id, note: 'the SELM or Auditor who owns the ticket']
+  EscalatedById int [ref: > Users.Id, note: 'the SELM or Auditor who owns the case']
+  AssignedTo varchar [note: 'stakeholder the escalated case is assigned to (not a website user); null = not assigned']
+  StakeholderStatus varchar [note: 'In Progress / Resolved / Discontinue Course; null = not set']
   EscalatedAt datetime
   FixDate date
   FirstFixDate date [note: 'the first date set, never changes; moves are counted from ActivityLogs']
@@ -142,9 +148,9 @@ Table Tickets {
   }
 }
 
-Table TicketNotes {
+Table CaseNotes {
   Id int [pk, increment]
-  TicketId int [not null, ref: > Tickets.Id]
+  CaseId int [not null, ref: > Cases.Id]
   UserId int [not null, ref: > Users.Id]
   CreatedAt datetime [not null]
   Text varchar [not null]
@@ -155,7 +161,7 @@ Table ActivityLogs {
   CreatedAt datetime [not null]
   ActorId int [not null, ref: > Users.Id]
   CourseId int [not null, ref: > Courses.Id]
-  TicketId int [ref: > Tickets.Id]
+  CaseId int [ref: > Cases.Id]
   AuditId int [ref: > Audits.Id, note: 'set for criteria edits']
   Action varchar [not null, note: 'see the Action list in database.md']
   Detail varchar

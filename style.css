@@ -134,7 +134,9 @@ tr.click:hover td{background:var(--surface-2)}
 .cname{display:flex;flex-direction:column;min-width:220px}
 .courses-tbl{table-layout:fixed;min-width:880px}
 .courses-tbl .cname{min-width:0;overflow-wrap:anywhere}
-.courses-tbl .catlist{grid-template-columns:13px 150px minmax(0,1fr)}
+.courses-tbl .catlist{grid-template-columns:13px 150px minmax(0,1fr);gap:8px 12px;align-items:start;line-height:18px}
+.courses-tbl .ci .dot{margin-top:5px}
+.courses-tbl .ci .dot.chk{margin-top:2px}
 .courses-tbl .ci .cs{white-space:normal}
 .cname b{font-weight:600}
 .empty{padding:32px;text-align:center;color:var(--muted)}
@@ -220,6 +222,8 @@ th[aria-sort] .th-sort i{opacity:1}
 .alert-chips{display:flex;flex-wrap:wrap;gap:6px}
 .alert-chips .fchip{padding:3px 10px;font-size:12.5px}
 .alert-tbl{min-width:600px}
+.dom-tbl{min-width:560px}
+.dom-tbl .num{text-align:right;width:15%;font-variant-numeric:tabular-nums}
 .alert-kind{font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:999px;color:var(--bad);background:var(--bad-bg)}
 .alert-kind.k-audit{color:var(--warn);background:var(--warn-bg)}
 .alert{display:flex;gap:10px;align-items:flex-start;background:var(--bad-bg);color:var(--bad);border-radius:10px;padding:10px 14px;font-size:13px}
@@ -388,7 +392,7 @@ td>.aud-sla.cancelled+.aud-sla{margin-top:2px}
 .recs ol{list-style:none;margin:0;padding:0 0 0 10px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:4px}
 .recs li{display:grid;grid-template-columns:max-content 1fr max-content;column-gap:8px;row-gap:1px;align-items:baseline;color:var(--muted)}
 .recs li .rd{grid-column:2/-1}
-.recs li .mono{font-size:11.5px}
+.recs li .mono{font-size:11.5px;min-width:16ch}
 .recs li b{color:var(--fg);font-weight:600}
 .recs li i{font-style:normal;grid-column:3;white-space:nowrap}
 /* long unbroken text (notes, descriptions) wraps inside the card instead of spilling out */
@@ -608,3 +612,66 @@ tr.row-in{animation:rowIn .35s ease-out both;animation-delay:calc(var(--i) * 35m
 .kv div.late b{color:var(--bad)}
 .owned-tbl{min-width:680px}
 .owned-tbl td .muted.small{overflow-wrap:anywhere}
+
+/* filter cell with two selects side by side */
+.fpair{display:flex;gap:6px}
+.fpair select{flex:1 1 0}
+/* who an escalated case is assigned to */
+.tk-asg{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:13px}
+.ci .cn-asg{display:block;color:var(--muted);font-size:12px;font-weight:500;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* courses with a lab: a tag by the code and a filter chip */
+.lab-tag{display:inline-block;margin-left:8px;padding:0 7px;border-radius:4px;font-family:var(--f-body);font-size:11px;font-weight:600;line-height:17px;color:var(--fg);background:var(--gray-bg);border:1px solid var(--line);vertical-align:1px}
+.fchip.lab{margin-left:auto}
+.fchip.lab+.fchip.mine{margin-left:0}
+/* assign form: two labelled boxes side by side, buttons below */
+.tk-asg.editing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;align-items:end}
+.tk-asg.editing .field{min-width:0}
+.tk-asg.editing select{width:100%;font-size:13px;padding:5px 8px;height:auto}
+.tk-asg.editing .tk-btns{grid-column:1/-1;display:flex;gap:8px}
+.tk-esc{padding-top:10px;border-top:1px dashed var(--line);margin-top:10px}
+.tk-esc .err{grid-column:1/-1}
+.tk-esc .err:empty{display:none}
+/* team and stakeholder status at the top of the case form */
+.tk-form .tk-form-row{flex-basis:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+.tk-form .tk-form-row select{width:100%}
+/* while the case form is open, the team is changed there, so the line above has no Change button */
+.tk:has(.tk-form) .tk-asg [data-a=assignOpen]{display:none}
+/* stakeholder team cards on the Team page */
+.avatar.sq{border-radius:8px;background:var(--gray-bg);color:var(--fg)}
+.tm-kv.tm-sh{padding-top:8px;border-top:1px dashed var(--line)}
+.tm-kv.tm-sh>.muted{flex-basis:100%}
+/* Export for SELM: pick the teams */
+.ex-head{display:flex;gap:12px}
+.ex-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ex-opt{justify-content:flex-start}
+.ex-opt span{flex:1}
+.ex-opt b{font-family:var(--f-mono);font-weight:500;color:var(--muted)}
+.ex-opt:has(input:disabled){opacity:.5;cursor:default}
+/* comments on a case */
+.tk-cmt{margin-top:6px}
+.tk-cmt.editing{display:flex;flex-direction:column;gap:6px}
+.tk-cmt textarea{width:100%;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;resize:vertical;background:var(--surface);color:var(--fg)}
+.tk-cmt .err:empty{display:none}
+/* team picker you can type in */
+.combo{position:relative}
+.combo-in{width:100%;font-size:13px;padding:5px 8px}
+.combo-list{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:240px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:4px}
+.combo-h{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 8px 2px}
+.combo-opt{padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13px}
+.combo-opt:hover,.combo-opt.on{background:var(--accent-soft);color:var(--accent)}
+.combo-none{padding:8px;font-size:12.5px;color:var(--muted)}
+/* Admin */
+.adm-tabs{margin-bottom:12px;flex-wrap:wrap}
+.adm-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.adm-add input{width:260px;max-width:100%;font-size:13px;padding:6px 9px}
+.adm-add .err{flex-basis:100%}
+.adm-add .err:empty,.adm-row .err:empty{display:none}
+.adm-list{display:flex;flex-direction:column;gap:6px}
+.adm-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.adm-row.off b{color:var(--muted)}
+.adm-row>.muted{white-space:nowrap}
+.adm-act{display:flex;gap:4px}
+.adm-row.editing{grid-template-columns:minmax(0,1fr) auto auto}
+.adm-row.editing input{width:100%;font-size:13px;padding:5px 8px}
+.adm-row .err{grid-column:1/-1}
+@media (max-width:600px){.adm-row{grid-template-columns:minmax(0,1fr)}}
