@@ -93,8 +93,10 @@ const mine=t=>!t.escalatedBy||t.escalatedBy===user.name;
 const INVISIBLE=/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u00AD\u200B-\u200F\u2060-\u2064\uFEFF]/g;
 const normName=s=>String(s||'').replace(INVISIBLE,'').trim().replace(/\s+/g,' ').toLowerCase();
 // a course code copied from elsewhere can carry hidden characters, odd dashes or extra spaces; these must not make it look like a new code
-const cleanCode=v=>String(v??'').replace(INVISIBLE,'').normalize('NFKC').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/\s+/g,' ').trim();
+const cleanCode=v=>String(v??'').replace(INVISIBLE,'').normalize('NFKC').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/\s+/g,' ').trim().toUpperCase(); // course codes are always upper case, as in the Master File
 const codeKey=v=>cleanCode(v).toLowerCase();
+// a team's card shows the letter that tells it apart: Team A shows A, not T
+const teamInitial=n=>(n.replace(/\bteam\b/ig,'').trim()||n)[0].toUpperCase();
 const sameCourses=c=>S.courses.filter(x=>x.id!==c.id&&x.health!=='Discontinued'&&(codeKey(x.code)===codeKey(c.code)||normName(x.name)===normName(c.name)));
 const readyToVerify=c=>{const o=openOf(c.id);return o.length>0&&o.every(t=>t.status===PV_RES||t.status===PV_DIS)};
 
@@ -819,7 +821,7 @@ function teamSection(){
   if(none.open.length)cards.push({name:'Not assigned',key:'none',s:none});
   return `<section class="team-sec"><div class="team-sec-h"><h3>Stakeholders</h3><span class="muted small">Open cases each team is handling. Open a card to see its cases on the Courses page.</span>${isAdmin()?'<button class="btn sm" data-a="go" data-id="admin">Manage in Admin</button>':''}</div>
   <div class="team">${cards.map(({name,key,s})=>`<button class="tm-card" data-a="teamGo" data-id="${esc(key)}">
-    <div class="tm-top"><span class="avatar sq" aria-hidden="true">${esc(name[0])}</span><div><b>${esc(name)}</b><span class="muted small">${key==='none'?'Escalated before teams were required':teamRecs().find(r=>r.name===key)?.hidden?'Hidden team':'Stakeholder team'}</span></div>${s.late?`<span class="tm-late">${s.late} late</span>`:''}</div>
+    <div class="tm-top"><span class="avatar sq" aria-hidden="true">${esc(teamInitial(name))}</span><div><b>${esc(name)}</b><span class="muted small">${key==='none'?'Escalated before teams were required':teamRecs().find(r=>r.name===key)?.hidden?'Hidden team':'Stakeholder team'}</span></div>${s.late?`<span class="tm-late">${s.late} late</span>`:''}</div>
     <div class="tm-big"><b>${s.open.length}</b><span>open case${s.open.length===1?'':'s'}</span></div>
     <div class="tm-kv"><span><b>${s.esc}</b> Escalated</span><span><b>${s.prog}</b> In Progress</span><span><b>${s.failed}</b> Retest Failed</span><span><b>${s.wait}</b> Waiting for verification</span></div>
     <div class="tm-kv tm-sh"><span class="muted small">Stakeholder status</span>${s.sh.filter(([,n])=>n).map(([v,n])=>`<span><b>${n}</b> ${esc(v)}</span>`).join('')||'<span class="muted small">—</span>'}</div>
@@ -1055,6 +1057,7 @@ function checkImport(kind,rows){
   else if(kind==='new'&&'category' in col&&!('domain' in col))col.domain=col.category; // new courses have no issues, so Category is the course's
   const missing=IMP_COLS[kind].filter(h=>!(impKey(h) in col)).map(impLabel);
   if(kind==='new'&&CRITERIA.some(h=>impKey(h) in col))return {fatal:'This file has audit columns. Use Import existing courses for it.'};
+  if(kind==='old'&&!CRITERIA.some(h=>impKey(h) in col)&&'coursecode' in col&&'coursename' in col)return {fatal:'This file has no audit columns. Use Import new courses for it.'};
   if(missing.length)return {fatal:`This file doesn't match the template. Missing: ${missing.join(', ')}.`};
   const get=(r,h)=>r[col[impKey(h)]];
   const groups=new Map(),order=[],ready=[],skipped=[],names=new Map();
